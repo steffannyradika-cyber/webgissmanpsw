@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+    <title>WEBGIS SEKOLAH</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+    <style>
+
+        *{
+            margin: 0;
+            padding: 0;
+        }
+
+        #map{
+            width: 100%;
+            height: 100vh;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <body>
+
+<h2 style="
+position:absolute;
+z-index:1000;
+top:10px;
+left:50%;
+transform:translateX(-50%);
+background:white;
+padding:10px 20px;
+border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,0.2);
+font-family:Arial;
+">
+
+WEBGIS PERSEBARAN SMA
+KABUPATEN PRINGSEWU
+</h2>
+
+
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <script>
+
+        // Membuat peta
+        var map = L.map('map').setView([-5.43,105.26],12);
+
+        // Basemap OpenStreetMap
+        L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            attribution:'OpenStreetMap'
+        }).addTo(map);
+
+        // ==========================
+// MEMBUAT POLYGON WILAYAH
+// ==========================
+
+fetch('../Data/adm psw geojson new.geojson')
+
+.then(response => response.json())
+
+.then(data => {
+
+    var wilayah = L.geoJSON(data, {
+
+        // Style polygon
+        style: {
+            color: '#2563EB',      // warna outline
+            weight: 2,             // ketebalan garis
+            fillColor: '#60A5FA',  // warna isi
+            fillOpacity: 0.3       // transparansi
+        },
+
+        // Event setiap polygon
+        onEachFeature: function(feature, layer) {
+
+            // Popup nama wilayah
+            if (feature.properties) {
+
+                layer.bindPopup(
+                    "<b>Wilayah :</b> " +
+                    (feature.properties.nama || "Pringsewu")
+                );
+
+            }
+
+            // Hover effect
+            layer.on({
+
+                mouseover: function(e) {
+
+                    e.target.setStyle({
+                        fillOpacity: 0.6,
+                        weight: 3
+                    });
+
+                },
+
+                mouseout: function(e) {
+
+                    wilayah.resetStyle(e.target);
+
+                }
+
+            });
+
+        }
+
+    }).addTo(map);
+
+    // Zoom otomatis ke polygon
+    map.fitBounds(wilayah.getBounds());
+
+})
+
+.catch(error => {
+    console.log("Error:", error);
+});
+
+// ==========================
+// TITIK SEKOLAH
+// ==========================
+
+var sekolahLayer;
+
+fetch('../Data/data SMA psw geojson new.geojson')
+
+.then(response => response.json())
+
+.then(data => {
+
+    sekolahLayer = L.geoJSON(data, {
+
+        // STYLE TITIK
+        pointToLayer: function(feature, latlng) {
+
+            return L.circleMarker(latlng, {
+
+                radius: 8,
+                fillColor: 'red',
+                color: 'white',
+                weight: 2,
+                fillOpacity: 1,
+
+                // BIAR DI DEPAN
+                pane: 'markerPane'
+
+            });
+
+        },
+
+
+
+        // POPUP INFORMASI
+        onEachFeature: function(feature, layer) {
+
+            // AMBIL KOORDINAT
+            var bujur = feature.geometry.coordinates[0];
+            var lintang = feature.geometry.coordinates[1];
+
+            layer.bindPopup(
+
+    "<b>Nama Sekolah:</b> " +
+
+    feature.properties["Pendidikan Satuan SMA"] +
+
+    "<br><b>Bujur:</b> " + bujur +
+
+    "<br><b>Lintang:</b> " + lintang
+
+);
+
+        }
+
+    }).addTo(map);
+
+
+
+    // TITIK DI DEPAN
+    sekolahLayer.eachLayer(function(layer) {
+
+        layer.bringToFront();
+
+    });
+
+
+
+    // AUTO ZOOM
+    map.fitBounds(sekolahLayer.getBounds());
+
+});
+
+
+
+// ==========================
+// POLYGON DI BELAKANG
+// ==========================
+
+wilayahLayer.bringToBack();
+    </script>
+
+</body>
+
+</html>
+
+
+
+
